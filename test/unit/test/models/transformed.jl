@@ -278,3 +278,80 @@ end
         end
     end
 end
+
+
+# ---------------------------------------------------------------------------
+# `slice(::TransformedPosterior, ::Int)` and the `ModelPosterior`-only traits.
+# ---------------------------------------------------------------------------
+
+struct _LinearScale <: Function
+    s::Float64
+end
+(f::_LinearScale)(y_) = y_ * f.s
+(f::_LinearScale)(y_, std_) = (y_ * f.s, std_ * f.s)
+
+function _two_output_gaussian_setup()
+    model = GaussianProcess(;
+        amplitude_priors = fill(LogNormal(), 2),
+        lengthscale_priors = fill(BOSS.mvlognormal([1.], [1.]), 2),
+        noise_std_priors = fill(Dirac(1e-4), 2),
+    )
+    params = GaussianProcessParams([1. 1.5], [1., 2.], [1e-4, 1e-4])
+    X = reshape(collect(1.:5.), 1, :)
+    Y = [sin.(X[1,:])' .+ 2.; cos.(X[1,:])' .+ 2.]
+    return model, params, ExperimentData(X, Y)
+end
+
+@testset "TransformedPosterior: slice" begin
+    x = [3.]
+    Xtest = reshape([2., 3., 4.], 1, :)
+    model, params, data = _two_output_gaussian_setup()
+    sliced_transform = SlicedOutputTransform(_LinearScale.([2., 5.]), [y -> y / 2, y -> y / 5])
+
+    for (label, out_kw) in (
+        ("Nothing", NamedTuple()),
+        ("Sliced", (; output_transform=sliced_transform)),
+    )
+        @testset "OUT=$label" begin
+            tm = TransformedModel(; base_model=model, input_transform=InputTransform(x -> x ./ 2), out_kw...)
+            post = model_posterior(tm, TransformedParams(params), data)
+            @test BOSS.sliceable(post)
+
+            μ, v = mean_and_var(post, x)
+            μs, vs = mean_and_var(post, Xtest)
+            for i in 1:2
+                s = BOSS.slice(post, i)
+                @test s isa TransformedPosteriorSlice
+
+                μ_i, v_i = mean_and_var(s, x)
+                @test μ_i ≈ μ[i]
+                @test v_i ≈ v[i]
+
+                μs_i, vs_i = mean_and_var(s, Xtest)
+                @test μs_i ≈ μs[i, :]
+                @test vs_i ≈ vs[i, :]
+            end
+        end
+    end
+
+    @testset "OUT=Joint" begin
+        tm = TransformedModel(; base_model=model, output_transform=_exp_joint_transform())
+        post = model_posterior(tm, TransformedParams(params), data)
+        @test !BOSS.sliceable(post)
+        @test_throws MethodError BOSS.slice(post, 1)
+    end
+end
+
+@testset "sliceable traits are only defined for ModelPosteriors" begin
+    model, params, data = _two_output_gaussian_setup()
+    post = model_posterior(model, params, data)
+    s = BOSS.slice(post, 1)
+
+    @test BOSS.sliceable(post)
+    @test BOSS.dimension_independent_given_parameters(post)
+    @test BOSS.dimension_independent(post)
+
+    @test_throws MethodError BOSS.sliceable(s)
+    @test_throws MethodError BOSS.dimension_independent_given_parameters(s)
+    @test_throws MethodError BOSS.dimension_independent(s)
+end

@@ -182,13 +182,15 @@ function mean_and_cov end
 predictive_kind(::AbstractModelPosterior{M}) where {M<:SurrogateModel} = predictive_kind(M)
 
 # See `sliceable`'s docstring (in `types/surrogate_model.jl`).
-sliceable(::AbstractModelPosterior{M}) where {M<:SurrogateModel} = sliceable(M)
+# Only defined for `ModelPosterior`s, not for `ModelPosteriorSlice`s (a slice is already a single output dimension).
+sliceable(::ModelPosterior{M}) where {M<:SurrogateModel} = sliceable(M)
 
+# Like `sliceable`, only defined for `ModelPosterior`s, not for `ModelPosteriorSlice`s.
 # See `dimension_independent_given_parameters`'s docstring (in `types/surrogate_model.jl`).
-dimension_independent_given_parameters(::AbstractModelPosterior{M}) where {M<:SurrogateModel} = dimension_independent_given_parameters(M)
+dimension_independent_given_parameters(::ModelPosterior{M}) where {M<:SurrogateModel} = dimension_independent_given_parameters(M)
 
 # See `dimension_independent`'s docstring (in `types/surrogate_model.jl`).
-dimension_independent(::AbstractModelPosterior{M}) where {M<:SurrogateModel} = dimension_independent(M)
+dimension_independent(::ModelPosterior{M}) where {M<:SurrogateModel} = dimension_independent(M)
 
 """
     predictive_samples(::ModelPosteriorSlice, ::AbstractVector{<:Real}; kwargs...) -> ::Tuple{<:AbstractVector{<:Real}, <:AbstractVector{<:Real}}
