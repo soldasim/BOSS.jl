@@ -281,6 +281,17 @@ function model_posterior_slice(model::TransformedModel{B, IN, SlicedOutputTransf
     return TransformedPosteriorSlice(base_posterior_slice, model.input_transform, slice(model.output_transform, idx))
 end
 
+# `slice(::TransformedPosterior, ::Int)` is only defined if the transformed model is `sliceable`.
+# For a `JointOutputTransform` the generic fallback throws an informative error.
+function slice(post::TransformedPosterior{B, IN, Nothing}, idx::Int) where {B, IN}
+    base_slice = slice(post.base_posterior, idx)
+    return TransformedPosteriorSlice(base_slice, post.input_transform, nothing)
+end
+function slice(post::TransformedPosterior{B, IN, SlicedOutputTransform}, idx::Int) where {B, IN}
+    base_slice = slice(post.base_posterior, idx)
+    return TransformedPosteriorSlice(base_slice, post.input_transform, slice(post.output_transform, idx))
+end
+
 # Helper function to transform data
 function _transform_data(model::TransformedModel, data::ExperimentData)
     X_ = _transform_input_forward(model.input_transform, data.X)

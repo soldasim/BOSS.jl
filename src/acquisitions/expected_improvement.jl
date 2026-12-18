@@ -114,7 +114,7 @@ function _feas_prob(::SampledPredictive, post::DefaultModelPosterior, x::Abstrac
             ys, ws = predictive_samples(slice(post, i), x)
             sum(ws[k] for k in eachindex(ys) if ys[k] < constraints[i]; init=0.)
         end
-        for i in eachindex(post.slices)
+        for i in eachindex(constraints)
     )
 end
 

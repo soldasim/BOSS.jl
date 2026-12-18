@@ -71,6 +71,8 @@ If `sliceable(::Type{<:SurrogateModel}) == true`, then the model *should* additi
 - `slice(model::SurrogateModel, slice::Int) -> model_slice::SurrogateModel`
 - `slice(params::ModelParams, slice::Int) -> params_slice::ModelParams`
 - `join_slices(slices::AbstractVector{ModelParams}) -> params::ModelParams`
+- `slice(post::ModelPosterior, slice::Int) -> post_slice::ModelPosteriorSlice` for the model's `ModelPosterior` type
+    (already provided by `DefaultModelPosterior`, which is the posterior of models implementing only `model_posterior_slice`)
 
 Defining the `SurrogateModel` as sliceable allows for significantly more efficient parameter estimation,
 but is generally not possible for all models. `SurrogateModel`s implementing `model_posterior_slice` will usually be sliceable,
@@ -122,15 +124,15 @@ function make_discrete end
 """
     sliceable(::Type{<:SurrogateModel}) -> ::Bool
     sliceable(::SurrogateModel) -> ::Bool
-    sliceable(::AbstractModelPosterior) -> ::Bool
+    sliceable(::ModelPosterior) -> ::Bool
 
 Returns `true` if the given surrogate model is sliceable along the output dimension.
 
 Making a `SurrogateModel` subtype sliceable allows for a more efficient MAP estimation of its parameters.
 
 Should be implemented **only** on the model's type, i.e. `sliceable(::Type{<:CustomModel}) = true`.
-The instance- and posterior-level methods (defined generically here and in
-[`ModelPosterior`](@ref)/[`ModelPosteriorSlice`](@ref)) forward to this type-level method
+The instance- and posterior-level methods (defined generically here and for
+[`ModelPosterior`](@ref); not defined for [`ModelPosteriorSlice`](@ref)) forward to this type-level method
 automatically and should not be overridden separately — this keeps the trait's answer for a
 model, its instances, and its posteriors always in sync by construction (mirrors
 [`predictive_kind`](@ref)'s forwarding pattern).
@@ -141,7 +143,7 @@ sliceable(::Type{<:SurrogateModel}) = false
 """
     dimension_independent_given_parameters(::Type{<:SurrogateModel}) -> ::Bool
     dimension_independent_given_parameters(::SurrogateModel) -> ::Bool
-    dimension_independent_given_parameters(::AbstractModelPosterior) -> ::Bool
+    dimension_independent_given_parameters(::ModelPosterior) -> ::Bool
 
 Returns `true` if the model's output dimensions `Y_1, ..., Y_D` are mutually independent under its
 posterior predictive distribution **given one fixed set of model parameters** — i.e. what a single
@@ -163,7 +165,7 @@ dimension_independent_given_parameters(::Type{<:SurrogateModel}) = false
 """
     dimension_independent(::Type{<:SurrogateModel}) -> ::Bool
     dimension_independent(::SurrogateModel) -> ::Bool
-    dimension_independent(::AbstractModelPosterior) -> ::Bool
+    dimension_independent(::ModelPosterior) -> ::Bool
 
 Returns `true` if the model's output dimensions are mutually independent **unconditionally** —
 even after marginalizing parameter uncertainty (e.g. Bayesian/BI averaging), not just given one
