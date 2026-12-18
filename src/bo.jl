@@ -13,7 +13,7 @@ or give a recommendation for the next evaluation point if `problem.f == missing`
 
 - `model_fitter::ModelFitter`: Defines the algorithm used to estimate model parameters.
 - `acq_maximizer::AcquisitionMaximizer`: Defines the algorithm used to maximize the acquisition function.
-- `term_cond::TermCond`: Defines the termination condition.
+- `term_cond::TermCond`: Defines the termination condition. Ignored in the recommendation mode.
 - `options::BossOptions`: Defines miscellaneous settings.
 
 ## References
@@ -50,6 +50,7 @@ end
 function bo!(problem::BossProblem{Missing};
     model_fitter::ModelFitter,
     acq_maximizer::AcquisitionMaximizer,
+    term_cond::TermCond = IterLimit(1),
     options::BossOptions = BossOptions(),
 )
     initialize!(problem; options)
